@@ -504,3 +504,27 @@ rebuild it within 1e-5, and the round trip compares every attachment's bone and
 matrix. Under that stricter comparison the corpora stay at 3,514 / 3,514 (Online,
 `rt52-full8`) and 4,130 / 4,131 (original, `rt52-tf1c`, the known retail defect).
 Compiler SHA-256 `eb0b03953ebf9d7154f1e06c6fdbd769f837ec4e798582bed52b1f7fac9947cc` (unchanged). Python tests: 62; both CTest groups pass.
+
+## Renamed-output warning (11 November 2026)
+
+The decompiling example in README compiled marvin with `-o out\marvin\rebuilt.mdl`.
+The QC stores `$modelname "Robots/marvin/marvin.mdl"`, so that command repeated the
+invisible-model trap above: the client opens `models/Robots/marvin/marvin.vvd` and
+`.dx11.vtx`, never `rebuilt.*`. With retail companions still installed, the rebuilt
+MDL checksum (`0x6257d259`) does not match theirs (`0x0fd2d49d`), so the render files
+are ignored. Compiling the same QC with `-game out\marvin` writes
+`models\Robots\marvin\marvin.{mdl,vvd,dx11.vtx,phy}` with matching checksums.
+
+`r1studiomdl` now warns when the output path does not end in `$modelname` (this
+command produced 1 warning, the `-game` rebuild 0). A regression covers it.
+The README example and troubleshooting text use `-game` and explain the companion
+checksum requirement.
+
+Marvin's remaining texture-order difference is purely positional: comparing every
+skin family by base material name (retail index to name, then rebuilt index for the
+same name) gives 0 replacements that differ. The earlier slot-wise comparison
+reported differences only because the compiler permutes the texture list.
+
+Compiler SHA-256 `8bd3615b0453b0df71dd7dfb617d5c0c8cf79bb5003ed9bb659838b5fa98322f`.
+Python tests: 63; both CTest groups pass. No runtime launch was possible (no R1Delta
+install on this machine); the checksum behavior is the documented client rule.

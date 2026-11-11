@@ -70,9 +70,21 @@ match the MDL are ignored, as the game would.
 
 ```powershell
 python tools\decompile52.py "D:\path\to\models\robots\marvin\marvin.mdl" out\marvin
-.\build\r1studiomdl.exe -o out\marvin\rebuilt.mdl out\marvin\marvin.qc
+.\build\r1studiomdl.exe -game out\marvin out\marvin\marvin.qc
 python tools\roundtrip52.py --jobs 12 --discard-sources --out test-output\rt52 "D:\path\to\models"
 ```
+
+Do not compile a decompiled model with `-o` to a new basename and mount that file
+at the new name. The client loads the `.vvd` and `.dx11.vtx` through the name stored
+in the MDL (`$modelname`, here `Robots/marvin/marvin.mdl`), not through the path it
+opened the `.mdl` from. A renamed rebuild precaches, animates and collides on the
+server, but the client draws nothing and logs no error. Its new `.vvd`/`.vtx` are
+also never read; if the original companions are still present their checksums do
+not match the rebuilt MDL, which has the same result. Compile with `-game` or
+`-outdir` (which preserve `$modelname`), or change `$modelname` before using `-o`.
+The compiler warns when the output path does not end in `$modelname`. When updating
+a model in place, copy every companion (`.vvd`, `.dx11.vtx`, plus `.vvc`/`.phy`
+when present) and mount them at `models/<$modelname>`.
 
 `roundtrip52.py` decompiles, recompiles and compares each model: name, header
 flags, bones and bind pose, textures, triangle counts and LOD 0 corner positions,

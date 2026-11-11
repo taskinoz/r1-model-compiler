@@ -64,6 +64,13 @@ class NativeV52(unittest.TestCase):
         self.assertFalse(p.with_suffix('.phy').exists())
         self.assertEqual(m.bones[1]['scale'],(1.,1.,1.))
 
+    def test_warns_when_output_name_differs_from_modelname(self):
+        qc=self.authored_qc().replace('test.mdl','other.mdl')
+        _,result=self.compile(qc,output='test.mdl')
+        message=result.stdout+result.stderr
+        self.assertIn('not at models/other.mdl',message)
+        self.assertIn('will not draw',message)
+
     def test_all_example_models(self):
         for source in sorted((ROOT/'examples').rglob('*.qc')):
             with self.subTest(source=source.name):

@@ -87,6 +87,15 @@ int main(int argc, char** argv) {
             out = std::filesystem::u8path(game) / "models" / std::filesystem::u8path(FixSlashes(model.name));
         else
             out = std::filesystem::u8path(def->qcDir) / std::filesystem::u8path(FileBase(FixSlashes(model.name)) + ".mdl");
+        // The client loads .vvd/.dx11.vtx through the path stored in the MDL, not
+        // through the path the .mdl was opened from. An output outside .../models/
+        // <$modelname> therefore still precaches and animates but draws nothing.
+        std::string outNorm = FixSlashes(ToLower(out.u8string()));
+        std::string nameNorm = FixSlashes(ToLower(model.name));
+        if (outNorm != nameNorm && !EndsWithI(outNorm, "/" + nameNorm))
+            Warn("output \"%s\" is not at models/%s; the client loads .vvd/.dx11.vtx "
+                 "through $modelname, so a model mounted at the output path will not draw",
+                 out.u8string().c_str(), model.name.c_str());
         std::error_code ec;
         if (out.has_parent_path()) std::filesystem::create_directories(out.parent_path(), ec);
         Info("---------------------");

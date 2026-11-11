@@ -1,6 +1,6 @@
 [project]
 name = "r1-model-compiler-tools"
-version = "0.1.0"
+version = "0.1.1"
 description = "Native Titanfall 1 MDL v52 compiler inspection and validation tools"
 readme = "README.md"
 license = "MIT"
