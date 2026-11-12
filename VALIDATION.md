@@ -528,3 +528,32 @@ reported differences only because the compiler permutes the texture list.
 Compiler SHA-256 `8bd3615b0453b0df71dd7dfb617d5c0c8cf79bb5003ed9bb659838b5fa98322f`.
 Python tests: 63; both CTest groups pass. No runtime launch was possible (no R1Delta
 install on this machine); the checksum behavior is the documented client rule.
+
+## Satchel detonator viewmodel in R1Delta (12 November 2026)
+
+A user reported that their rebuilt `weapons/clacker_detonator/ptpov_clacker_detonator`
+(the satchel's first-person model) was invisible in R1Delta. Their MDL, VVD and
+DX11 VTX are byte-identical to a fresh rebuild of the decompiled QC, share one
+checksum, and render as a prop in the Titanfall Online client.
+
+First-person test in R1Delta 3.0.5 (`mp_fracture`, driven over MCP): the player is
+given `mp_weapon_satchel`, whose viewmodel is
+`models/weapons/clacker_detonator/ptpov_clacker_detonator.mdl`; `+offhand1` is held,
+released (throw) and pressed again (detonate) while 16 screenshots are taken. The
+same script ran three times: with the user's files in an addon, with the retail
+files in the same addon, and with no addon (stock game). All three behave
+identically: the satchel is thrown and detonates, and no first-person model (arms or
+detonator) is drawn at any point, while the shotgun viewmodel draws between the
+throw and the detonation. The rebuilt model's 28 sequences, activities, weights and
+animation events also match retail field for field. The missing detonator is
+R1Delta behaviour, not a compiler or decompiler difference.
+
+An earlier single run had seemed to leave the satchel stuck as the active weapon with
+nothing drawn. That run used different key timing; the scripted runs with equal
+timing showed no difference between the copies.
+
+R1Delta refused to start ("Only one instance of the game can be running at one
+time") while a Northstar (Titanfall 2) dedicated server was running. Launching with
+`-multiple` (the launcher also accepts `-allowmultiple`) and a free `+hostport`
+works. R1Delta deleted an empty `addonlist.txt` on exit; it was restored.
+

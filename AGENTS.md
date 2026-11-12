@@ -32,6 +32,13 @@ Read README.md, VALIDATION.md and docs/mdl-v52-format.md before changing the wri
   lines). PrecacheModel works mid-match, but a character fails until its included
   animation models are precached. Addon autorun scripts did not run on a listen
   server. R1Delta writes addonlist.txt entries indented with tabs.
+- R1Delta shares the engine's single-instance check with other Respawn games: with a
+  Northstar server running it says "Only one instance of the game can be running";
+  add `-multiple` and a free `+hostport`. `map mp_box` (an R2 port) did not load a
+  match; use `map mp_fracture`. R1Delta may delete an empty addonlist.txt on exit.
+- First-person viewmodels: give a weapon with GiveOffhandWeapon / the console
+  `+offhand1` (ordnance, key F) and take `screenshot`s. R1Delta draws no satchel
+  detonator (ptpov_clacker_detonator) in first person even for stock files.
 - In R1Delta scripts: Anim_Play then Anim_SetInitialTime(t) sets an exact animation
   time; move a noclipping camera with the `setpos` console command (a script
   SetOrigin did not move it). Viewmodel (ptpov_*) models and characters with zero
