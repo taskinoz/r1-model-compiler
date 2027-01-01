@@ -564,12 +564,14 @@ Compiler SHA-256 `ac8e889736eb2437842f1bb4911b4354be4a53e9c8f01f46ac9b3fd499fefc
 
 - An authored `subtract` sequence had no delta flags. Retail sets 0x4 | 0x10 on 1,028 of
   its 1,040 all-delta sequences; the compiler now does the same, and the decompiler keeps
-  the exceptions with `seqflags`. The same omission made bones collapse in Apex; it has
-  not been played in Titanfall 1.
+  the exceptions with `seqflags`. Played in Titanfall 1 (R1Delta, `tools/make_additive_test_model.py`): the
+  layered pose is within 0.0001 inch of the expected one.
 - 32 models (24 foliage, 7 signs, 1 terrain) whose single collision leaf is uninitialised
   memory were rebuilt as solid. They are non-solid in retail and stay so now, and all
   217 non-solid models keep retail's one empty leaf and its vertices. Checked in the
-  files, not in game.
+  files only: R1Delta's static map props ignore an addon's models, and a spawned prop
+  without a PHY does not use this tree, so the game could not show it. The flat-plate
+  collision fix was checked in game: all 196 test rays hit.
 - Added `eventcycle`, and a warning for ignored flex/eyeball blocks.
 - `tools/roundtrip52.py` now also compares the number of triangles that can collide.
 

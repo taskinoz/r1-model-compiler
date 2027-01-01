@@ -25,13 +25,18 @@ Read README.md, VALIDATION.md and docs/mdl-v52-format.md before changing the wri
   companions) are in docs/mdl-v52-format.md. Check a new rule against the whole
   corpus before relying on it.
 - R1Delta (original Titanfall) can be driven unattended: launch
-  `%LOCALAPPDATA%\R1Delta\app-3.0.4\r1delta.exe -usemcp +mcp_start_http`, then use
+  `%LOCALAPPDATA%\R1Delta\current\r1delta.exe -usemcp +mcp_start_http -nop2p
+  +delta_p2p_enable 0 +delta_p2p_server_upnp 0 +sv_lan 1`, then use
   tools/r1delta_mcp.py (Streamable HTTP at 127.0.0.1:8765/; send no protocol header
   until initialize negotiates one). Its tools: execute_console_command,
   execute_squirrel (server/client/ui), get_game_state, get_console_log (last 50
   lines). PrecacheModel works mid-match, but a character fails until its included
   animation models are precached. Addon autorun scripts did not run on a listen
-  server. R1Delta writes addonlist.txt entries indented with tabs.
+  server. R1Delta writes addonlist.txt entries indented with tabs. It updates itself when
+  launched (`current` was `app-3.0.4` before 5.1.3). Without the P2P options above, 5.x
+  opens a UDP port on the router through UPnP. Precache, spawn and measure in separate
+  execute_squirrel calls, and set `engine_no_focus_sleep 0`. Static map props ignore an
+  addon's models.
 - R1Delta shares the engine's single-instance check with other Respawn games: with a
   Northstar server running it says "Only one instance of the game can be running";
   add `-multiple` and a free `+hostport`. `map mp_box` (an R2 port) did not load a
