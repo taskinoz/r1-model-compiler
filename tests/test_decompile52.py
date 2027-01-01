@@ -3,6 +3,7 @@ from pathlib import Path
 import math
 import os
 import re
+import shutil
 import struct
 import subprocess
 import sys
@@ -325,6 +326,65 @@ class DecompileV52(unittest.TestCase):
         vvd = header + fixups
         self.assertEqual(mdl52layout.vvd_ids(vvd), [0, 1, 3, 4, 5])
 
+
+    def test_authored_additive_sequences_are_delta(self):
+        # Retail marks a sequence of delta clips 0x4 | 0x10; without the flags the engine
+        # plays the clip as a whole pose. "seqflags" keeps the few retail exceptions.
+        self.ref_smd()
+        self.anim_smd('wave.smd', [((1, 0, 0), (0, 0, 0)), ((2, 0, 0), (0, 0, .5))])
+        qc = self.work/'add.qc'
+        qc.write_text('$modelname "add.mdl"\n$body body "ref.smd"\n$sequence idle "ref.smd"\n'
+                      '$sequence wave "wave.smd"\n$sequence layer { "wave.smd" subtract idle 0 }\n'
+                      '$sequence bare { "wave.smd" subtract idle 0 seqflags 0 }\n')
+        path = self.compile(qc, self.work/'add.mdl')
+        def flags(p):
+            model = mdl52layout.Model(p.read_bytes())
+            return [struct.unpack_from('<i', model.data, model.hdr['localseqindex'] + i * 0xD4 + 12)[0] & 0x14 for i in range(4)]
+        self.assertEqual(flags(path), [0, 0, 0x14, 0])
+        self.assertEqual(self.roundtrip(path), [])
+        self.assertEqual(flags(self.work/'add_dc'/'recompiled.mdl'), [0, 0, 0x14, 0])
+
+    def test_nonsolid_triangle_collision_stays_nonsolid(self):
+        # 217 retail models (foliage, decals) store one leaf without triangles; in 32 of
+        # them it is uninitialised memory. They must not become solid when rebuilt.
+        shutil.copy(ROOT/'tests/box/box.smd', self.work/'box.smd')
+        qc = self.work/'leaf.qc'
+        qc.write_text('$modelname "leaf.mdl"\n$staticprop\n$body body "box.smd"\n$sequence idle "box.smd"\n$pertricollision 2\n')
+        path = self.compile(qc, self.work/'leaf.mdl')
+        def tree(p):
+            h = mdl52layout.Model(p.read_bytes()).hdr
+            return h['perTriAABBNodeCount'], h['perTriAABBLeafCount'], h['perTriAABBVertCount']
+        nodes, leaves, verts = tree(path)
+        self.assertEqual((nodes, leaves), (0, 1))
+        h = mdl52layout.Model(path.read_bytes()).hdr
+        for name, leaf in (('zero', bytes(112)), ('stale', struct.pack('<2I', 0x118bc780, 0x10004) * 14)):
+            with self.subTest(leaf=name):
+                data = bytearray(path.read_bytes())
+                data[h['perTriAABBIndex'] + 60:h['perTriAABBIndex'] + 172] = leaf
+                path.write_bytes(data)
+                self.assertEqual(self.roundtrip(path), [])
+                rebuilt = self.work/'leaf_dc'/'recompiled.mdl'
+                self.assertEqual(tree(rebuilt), (0, 1, verts))
+                model = mdl52layout.Model(rebuilt.read_bytes())
+                self.assertEqual(dc.decode_pertri_mesh(model.data, model.hdr)['triangles'], [])
+
+    def test_event_cycle_and_flex_warning(self):
+        self.ref_smd()
+        self.anim_smd('wave.smd', [((1, 0, 0), (0, 0, 0)), ((2, 0, 0), (0, 0, .5))])
+        qc = self.work/'event.qc'
+        text = ('$modelname "event.mdl"\n$model body "ref.smd" {\n  eyeball righteye "child" 0 0 0 "eye" 1 4 "iris" .6\n}\n'
+                '$sequence wave { "wave.smd" eventcycle "AE_TEST" %s "say \\"hi\\"" }\n')
+        qc.write_text(text % '.375')
+        result = subprocess.run([str(self.compiler), '-o', str(self.work/'event.mdl'), str(qc)], capture_output=True, text=True, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn('flexes and eyeballs are not supported', result.stdout + result.stderr)
+        model = mdl52layout.Model((self.work/'event.mdl').read_bytes())
+        seq = model.hdr['localseqindex']
+        event = mdl52layout.u(mdl52layout.EVENT_FIELDS, model.data, seq + struct.unpack_from('<i', model.data, seq + 0x1c)[0])
+        self.assertEqual((event['cycle'], event['options']), (.375, 'say "hi"'))
+        qc.write_text(text % '1.5')
+        result = subprocess.run([str(self.compiler), '-quiet', '-o', str(self.work/'bad.mdl'), str(qc)], capture_output=True, text=True, timeout=60)
+        self.assertNotEqual(result.returncode, 0)
 
 if __name__ == '__main__':
     unittest.main()

@@ -237,7 +237,7 @@ std::shared_ptr<Source> LoadSMD(const std::string& path) {
                 src->faces.push_back(face);
             }
         } else if (IEquals(cmd, "vertexanimation")) {
-            // Flex animation is not supported by Titanfall 2 models; skip the block.
+            // Flex animation is not supported by Titanfall 1 models; skip the block.
             while (rd.Next(line))
                 if (IsEndLine(line)) break;
         } else {

@@ -85,7 +85,19 @@ void BuildPerTriAABB(BuildContext& ctx) {
     }
     pt.version = 2;
     if (source.present) { pt.bmin = source.bmin; pt.bmax = source.bmax; }
-    if (tris.empty()) return;
+    if (tris.empty()) {
+        // 217 retail Online models (foliage, decals, light shafts) are non-solid: no nodes,
+        // one leaf without triangles, and the unused vertices
+        if (verts.empty()) return;
+        Buffer b;
+        b.Zero(112);
+        for (auto& v : verts)
+            for (int k = 0; k < 3; k++) b.U16(static_cast<uint16_t>(v[k]));
+        pt.data = b.Data();
+        pt.leafCount = 1;
+        pt.vertCount = static_cast<int>(verts.size());
+        return;
+    }
     // retail starts the maximum at FLT_MIN (smallest positive float), so a maximum
     // below zero is stored as FLT_MIN
     const float tiny = std::numeric_limits<float>::min();

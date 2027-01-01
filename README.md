@@ -97,13 +97,24 @@ The decompiler writes these r1c QC extensions where retail cannot be derived:
 by some retail builds), `$texture "name"` (material entries no mesh uses),
 `$boneposscale` (a bone's retail position step, kept when the data fits it) and the
 animation options `frameanim` (frame-encoded, as retail stored it) and `noscaleflag`
-(scaled bones without HAS_SCALE).
+(scaled bones without HAS_SCALE). `seqflags <value>` in a `$sequence` stores that flag
+value exactly, for the few retail delta sequences without the usual flags.
+
+## Sequence notes
+
+- A sequence made only of delta clips (`subtract`, or `$animation ... delta`) is marked
+  delta and post-blended automatically, as retail stores it. The engine then adds it to
+  the pose below instead of replacing it.
+- `event <name/id> <frame> "options"` takes a whole frame. For a time between frames, use
+  `eventcycle <name/id> <cycle> "options"`, with a cycle from 0 to 1.
+- Flexes and eyeballs do not exist in Titanfall models: the `{ }` block of a `$model` is
+  ignored with a warning.
 
 ## Packaging and releases
 
 ```powershell
-.	ools\package.ps1         # dist1-model-compiler-win64.zip and SHA256SUMS.txt
-.	ools\check_package.ps1   # extract it fresh; compile and round-trip the examples
+.\tools\package.ps1         # dist\r1-model-compiler-win64.zip and SHA256SUMS.txt
+.\tools\check_package.ps1   # extract it fresh; compile and round-trip the examples
 ```
 
 CI runs both on every push and keeps the ZIP as an artifact. To release, set

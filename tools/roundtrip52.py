@@ -175,6 +175,8 @@ def summary(path):
     s['attachments'] = attachments
     s['hitboxsets'] = h['numhitboxsets']
     s['pertri'] = h['perTriAABBLeafCount']
+    mesh = dc.decode_pertri_mesh(m.data, h)
+    s['pertri_triangles'] = len(mesh['triangles']) if mesh else 0  # those that can collide
 
     def flat(v):
         if isinstance(v, dict):
@@ -195,6 +197,8 @@ def compare(a, b):
         issues.append('model name %s vs %s' % (a['name'], b['name']))
     if a['flags'] != b['flags']:
         issues.append('header flags %#x vs %#x' % (a['flags'], b['flags']))
+    if a['pertri_triangles'] != b['pertri_triangles']:
+        issues.append('colliding triangles %d vs %d' % (a['pertri_triangles'], b['pertri_triangles']))
     if a['bones'] != b['bones']:
         issues.append('bones differ (%d vs %d)' % (len(a['bones']), len(b['bones'])))
     else:

@@ -617,6 +617,9 @@ def decode_pertri_mesh(d, h):
         raise ValueError('per-triangle collision outside file')
     points=[struct.unpack_from('<3H',d,vertices+i*6) for i in range(nv)]
     triangles=[]
+    # Non-solid models (foliage, decals) store one leaf without triangles. In 32 of the
+    # 217 retail ones that leaf is uninitialised memory: its vertex base is out of range.
+    if nn==0 and nl==1 and not 0<=struct.unpack_from('<i',d,leaves+12)[0]<max(nv,1): nl=0
     for i in range(nl):
         at=leaves+i*112; base=struct.unpack_from('<i',d,at+12)[0]
         for j in range(12):
@@ -1024,12 +1027,7 @@ def decompile(path, outdir):
     qc.append('$respawnflag %d' % bool(h['flags'] & 0x800000))
     if h['perTriAABBIndex']:
         qc.append('$pertricollision %d' % struct.unpack_from('<i', d, h['perTriAABBIndex'])[0])
-        try:
-            pertri=decode_pertri_mesh(d,h)
-        except ValueError:
-            # some retail foliage blocks hold stale memory instead of vertices; the
-            # compiler then builds the triangle tree from the render mesh
-            pertri=None
+        pertri=decode_pertri_mesh(d,h)
         if pertri is not None:
             collision_source=base+'.pertri'
             write_pertri_mesh(os.path.join(outdir,collision_source),pertri)
@@ -1513,6 +1511,9 @@ def decompile(path, outdir):
             lines.append('\tautoplay')
         if s['flags'] & 0x100:
             lines.append('\trealtime')
+        if s['flags'] & 0x14 != 0x14 and all(anim_names[i][3]['flags'] & 4 for i in idxs):
+            # the compiler marks a sequence of delta clips delta; a few retail ones are not
+            lines.append('\tseqflags %#x' % s['flags'])
         lines.append('\tfadein %s' % fmt(s['fadeintime']))
         lines.append('\tfadeout %s' % fmt(s['fadeouttime']))
         # transition nodes (1-based indices into the node name table; 0 = none)

@@ -344,7 +344,8 @@ Format and compiler findings from this work (details in docs/mdl-v52-format.md):
   range edge are clamped, as Valve's scale choice implies; a stored rotation scale
   that the data exceeds is widened instead of failing.
 - 24 foliage models have corrupt per-triangle collision blocks (heap addresses as
-  vertices); they are rebuilt from the render mesh. `p_f_skits.dx11.vtx` is stale
+  vertices); they are rebuilt from the render mesh (wrong: they are non-solid; see
+  1 January 2027). `p_f_skits.dx11.vtx` is stale
   (checksum mismatch) and ignored.
 
 Tests: 49 Python tests (including tests/test_decompile52.py) and both CTest groups pass.
@@ -557,3 +558,23 @@ time") while a Northstar (Titanfall 2) dedicated server was running. Launching w
 `-multiple` (the launcher also accepts `-allowmultiple`) and a free `+hostport`
 works. R1Delta deleted an empty `addonlist.txt` on exit; it was restored.
 
+## Additive sequences and non-solid collision (1 January 2027)
+
+Compiler SHA-256 `ac8e889736eb2437842f1bb4911b4354be4a53e9c8f01f46ac9b3fd499fefcec`.
+
+- An authored `subtract` sequence had no delta flags. Retail sets 0x4 | 0x10 on 1,028 of
+  its 1,040 all-delta sequences; the compiler now does the same, and the decompiler keeps
+  the exceptions with `seqflags`. The same omission made bones collapse in Apex; it has
+  not been played in Titanfall 1.
+- 32 models (24 foliage, 7 signs, 1 terrain) whose single collision leaf is uninitialised
+  memory were rebuilt as solid. They are non-solid in retail and stay so now, and all
+  217 non-solid models keep retail's one empty leaf and its vertices. Checked in the
+  files, not in game.
+- Added `eventcycle`, and a warning for ignored flex/eyeball blocks.
+- `tools/roundtrip52.py` now also compares the number of triangles that can collide.
+
+Round trip with this source: 693/693 identical in the compared fields. The set is every
+Online model these changes can affect (436 with a delta sequence or a single-leaf tree)
+and every 12th of the others (257). The remaining 2,821 Online models and the original
+Titanfall corpus were not rerun. 66 Python tests pass (ordinary and locked uv), as do
+both CTest groups.

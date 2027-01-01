@@ -106,12 +106,20 @@ consistent within each model and preserved with `$singleframeflag`.
 indices refer to the fixed-up LOD 0 list: the stored ranges of every fixup in
 order. VVC colours and second UVs are stored parallel to the VVD's stored vertices.
 
-## Corrupt per-triangle collision
+## Non-solid per-triangle collision
 
-24 retail foliage models (for example `foliage/grass_02_tall_32x32.mdl`) have
-per-triangle collision blocks whose "vertices" are 32-bit values that look like
-heap addresses, so their triangle indices fall outside the vertex list. The
-decompiler leaves these out; the compiler rebuilds the tree from the render mesh.
+217 retail Online models (foliage, decals, light shafts) have a per-triangle block that
+collides with nothing: no nodes, one leaf without triangles, and the render mesh's
+vertices. In 185 of them the leaf decodes as empty. In the other 32 (for example
+`foliage/grass_02_tall_32x32.mdl`) the leaf is uninitialised memory whose vertex base
+(+12) lies outside the vertex list and which holds no usable triangle. By contrast, 142
+of the 143 solid models with a single leaf use every vertex in it. Until January 2027
+these 32 were read as corrupt and rebuilt from the render mesh, which made them solid.
+
+## Delta sequences
+
+A sequence whose clips are all delta (animation flag 0x4) has sequence flags 0x4 | 0x10:
+1,028 of 1,040 such retail sequences. The exceptions are in the character core models.
 
 ## Extended-header offsets
 
